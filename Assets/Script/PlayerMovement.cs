@@ -1,3 +1,5 @@
+using Unity.Mathematics;
+using UnityEditor.Experimental.GraphView;
 using UnityEngine;
 
 public class PlayerMovement : MonoBehaviour
@@ -17,6 +19,7 @@ public class PlayerMovement : MonoBehaviour
     private bool isDashing;
     private float dashTime;
     private float dashDirection;
+    private Collider2D col;
 
     private Animator animator;
     void Start()
@@ -24,6 +27,7 @@ public class PlayerMovement : MonoBehaviour
         rb = GetComponent<Rigidbody2D>();
         animator = GetComponent<Animator>();
         spriteRenderer = GetComponent<SpriteRenderer>();
+        col = GetComponent<Collider2D>();
     }
 
     // Update is called once per frame
@@ -52,7 +56,12 @@ public class PlayerMovement : MonoBehaviour
 
         if(Input.GetKeyDown(KeyCode.Q) && !isDashing)
         {
-            StartDash();
+            StartDash(-1);
+        }
+
+        if(Input.GetKeyDown(KeyCode.E) && !isDashing)
+        {
+            StartDash(1);
         }
 
         if(isDashing)
@@ -68,15 +77,11 @@ public class PlayerMovement : MonoBehaviour
         }
     }
 
-    private void StartDash()
+    private void StartDash(float direction)
 {
     isDashing = true;
     dashTime = dashDuration;
-
-    if (spriteRenderer.flipX)
-        dashDirection = -1;
-    else
-        dashDirection = 1;
+    dashDirection = direction;
 }
 
    private void FixedUpdate()
@@ -86,6 +91,8 @@ public class PlayerMovement : MonoBehaviour
         groundCheckRadius,
         groundLayer
     );
+
+    float direction = Mathf.Sign(rb.linearVelocity.x);
 
     if (rb.linearVelocity.x != 0)
     {
@@ -151,5 +158,17 @@ public class PlayerMovement : MonoBehaviour
                 }
             }
         }
+    }
+        private bool IsTouchingWall(float direction)
+    {
+        Bounds b = col.bounds;
+        Vector2 size = new Vector2(b.size.x, b.size.y * 0.9f);
+
+        RaycastHit2D hit = Physics2D.BoxCast(
+        b.center, size, 0f,
+        Vector2.right * Mathf.Sign(direction),
+        0.05f, groundLayer);
+
+        return hit.collider != null;
     }
 }
